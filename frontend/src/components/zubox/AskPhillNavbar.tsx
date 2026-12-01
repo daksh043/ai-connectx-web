@@ -264,11 +264,11 @@ export default function AskPhillNavbar({
             <motion.div
               key="expanded-menu"
               initial={prefersReducedMotion ? false : { height: 42, width: 124, opacity: 0.8 }}
-              animate={{ height: "auto", width: 176, opacity: 1 }}
+              animate={{ height: "auto", width: 188, opacity: 1 }}
               exit={prefersReducedMotion ? { opacity: 0 } : { height: 42, width: 124, opacity: 0 }}
               transition={prefersReducedMotion ? { duration: 0 } : springPill}
               data-lenis-prevent
-              className="relative max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain rounded-[26px] p-2 text-slate-950 shadow-[0px_12px_40px_rgba(0,0,0,0.55)] select-none"
+              className="relative max-h-[calc(100dvh-6rem)] overflow-x-hidden overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden overscroll-contain rounded-[26px] p-2 text-slate-950 shadow-[0px_12px_40px_rgba(0,0,0,0.55)] select-none"
               style={{ backgroundColor: themeColor }}
             >
               {/* Header with Close Button on Mobile */}

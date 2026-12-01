@@ -22,9 +22,9 @@ import {
 // 1. PURE MATHEMATICAL CORE: sceneFromExpansion & reelPose + UNIT TESTS
 // ============================================================================
 
-export const NUM_SLOTS = 16;
-export const SLOT_STEP = 360 / NUM_SLOTS; // 22.5 degrees per card
-export const TOTAL_LIBRARY_REELS = 48; // 48 virtual reels recycled across 16 DOM slots
+export const NUM_SLOTS = 24;
+export const SLOT_STEP = 360 / NUM_SLOTS; // 15 degrees per card
+export const TOTAL_LIBRARY_REELS = 48; // 48 virtual reels recycled across 24 DOM slots
 
 export const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 export const clamp = (v: number, min: number, max: number): number =>
@@ -72,18 +72,18 @@ export function sceneFromExpansion(
   // Scale gently on shorter screens (iPhone SE 667px, MacBook Air 1280x720) so cards never clip vertically
   const vhFactor = clamp(vh / 800, 0.72, 1.05);
 
-  const baseRadius = isSmallMobile ? 255 : isMobile ? 320 : 460;
-  const baseScale = (isSmallMobile ? 0.36 : isMobile ? 0.42 : 0.52) * vhFactor;
-  const targetRadius = isSmallMobile ? 1050 : isMobile ? 1350 : 1800;
-  const targetScale = (isSmallMobile ? 1.25 : isMobile ? 1.55 : 2.15) * vhFactor;
-  const basePerspective = isMobile ? 750 : 1000;
+  const baseRadius = isSmallMobile ? 380 : isMobile ? 490 : 720;
+  const baseScale = (isSmallMobile ? 0.34 : isMobile ? 0.42 : 0.54) * vhFactor;
+  const targetRadius = isSmallMobile ? 1750 : isMobile ? 2250 : 3150;
+  const targetScale = (isSmallMobile ? 1.32 : isMobile ? 1.68 : 2.35) * vhFactor;
+  const basePerspective = isMobile ? 850 : 1150;
 
   return {
     expansion: e,
     radius: lerp(baseRadius, targetRadius, e),
     tilt: 0,
     roll: 0,
-    perspective: lerp(basePerspective, 450, e),
+    perspective: lerp(basePerspective, isMobile ? 540 : 640, e),
     cardScale: lerp(baseScale, targetScale, e),
   };
 }
@@ -339,57 +339,81 @@ export const BASE_COVERS = [
   "/team/pranav.jpg",
   "/team/surya.jpg",
   "/team/atharva.jpg",
-  "/team/ratnadeep.jpg",
   "/team/mahi.jpg",
   "/team/sana.jpg",
   "/team/parth-mukne.jpg",
   "/team/angad-mishra.jpg",
   "/team/prachi-ghorpade.jpg",
   "/team/manasi-pawar.jpg",
+  "/team/daksh.jpg",
+  "/team/yusuf.jpg",
+  "/team/passport_07.jpg",
+  "/team/passport_08.jpg",
   "/team/passport_09.jpg",
   "/team/passport_10.jpg",
   "/team/passport_11.jpg",
   "/team/passport_12.jpg",
   "/team/passport_13.jpg",
   "/team/passport_14.jpg",
+  "/team/passport_15.jpg",
+  "/team/passport_16.jpg",
+  "/team/rhea.jpg",
+  "/team/passport_06.jpg",
+  "/team/ratnadeep.jpg",
 ];
 
 export const REEL_TITLES = [
   "PATRON",
   "PRESIDENT",
   "VICE PRESIDENT",
-  "GENERAL SECRETARY",
   "STUDENT ADVISORY - INDUSTRY EVENTS LEAD",
   "STARTUP & INDUSTRY RELATIONS TEAM LEAD",
   "CORPORATE RELATIONS ASSOCIATE",
   "STARTUP & INDUSTRY RELATIONS TEAM LEAD",
   "EVENT & MANAGEMENT LEAD",
   "EVENT & MANAGEMENT ASSOCIATE",
+  "FOUNDER & LEAD ARCHITECT",
+  "TECHNICAL CO-LEAD & DEV",
   "DEEP LEARNING SPECIALIST",
   "NLP & REASONING ARCHITECT",
   "PRODUCT & ECOSYSTEM LEAD",
   "EDGE AI & HARDWARE",
   "DATA PLATFORM ARCHITECT",
   "QUANTUM & TENSOR AI",
+  "ROBOTICS & PERCEPTION",
+  "FULL-STACK ML ENGINEER",
+  "APPLIED AI RESEARCHER",
+  "PERCEPTION & SLAM LEAD",
+  "AI ETHICS & GOVERNANCE",
+  "SYSTEMS & INFRASTRUCTURE",
+  "GENERAL SECRETARY",
 ];
 
 export const REEL_DIRECTORS = [
   "Mr. Pranav More",
   "Surya Gupta",
   "Atharva Sarde",
-  "Ratnadeep Patil",
   "Mahi Jain",
   "Sana Khan",
   "Parth Mukne",
   "Angad Mishra",
   "Prachi Ghorpade",
   "Manasi Pawar",
+  "Daksh Khandagale",
+  "Yusuf Chougle",
   "Ananya Iyer",
   "David Chen",
   "Sarah Jenkins",
   "Vikram Malhotra",
   "Nadia Lindqvist",
   "Arjun Mehta",
+  "Sora Takahashi",
+  "Marcus Vance",
+  "Chloe Dubois",
+  "Aditya Verma",
+  "Sneha Patel",
+  "Rohan Kulkarni",
+  "Ratnadeep Patil",
 ];
 
 export const ACCENT_PALETTES = [
@@ -1377,7 +1401,7 @@ export default function KinetixCylinder16({
           </div>
           <p className="text-xs font-mono text-[#014BAA]/80 max-w-xs">
             Team roster: {loadedAssetCount}/{TOTAL_REAL_ASSETS} profiles
-            verified · Positioning 16 team cards around 360° ring
+            verified · Positioning {NUM_SLOTS} team cards around 360° ring
           </p>
           <div className="flex items-center gap-2 pt-1">
             <button

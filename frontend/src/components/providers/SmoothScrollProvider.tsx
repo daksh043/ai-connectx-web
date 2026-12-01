@@ -49,7 +49,60 @@ export default function SmoothScrollProvider({ children }: SmoothScrollProviderP
     // 3. Prevent sudden jumps on lag/tab focus
     gsap.ticker.lagSmoothing(0);
 
+    // 4. Smooth Up / Down / PageUp / PageDown / Home / End keyboard navigation across all sections
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (document.querySelector('[data-media-modal="true"]')) return;
+
+      const vh = window.innerHeight || 800;
+      let delta = 0;
+
+      if (e.key === "ArrowDown") {
+        delta = Math.round(vh * 0.35);
+      } else if (e.key === "ArrowUp") {
+        delta = -Math.round(vh * 0.35);
+      } else if (e.key === "PageDown" || (e.key === " " && !e.shiftKey)) {
+        delta = Math.round(vh * 0.85);
+      } else if (e.key === "PageUp" || (e.key === " " && e.shiftKey)) {
+        delta = -Math.round(vh * 0.85);
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        lenis.scrollTo(0, { immediate: Boolean(prefersReducedMotion) });
+        return;
+      } else if (e.key === "End") {
+        e.preventDefault();
+        lenis.scrollTo(document.documentElement.scrollHeight, {
+          immediate: Boolean(prefersReducedMotion),
+        });
+        return;
+      } else {
+        return;
+      }
+
+      e.preventDefault();
+      const maxScroll = Math.max(0, document.documentElement.scrollHeight - vh);
+      const baseScroll = typeof lenis.targetScroll === "number" ? lenis.targetScroll : window.scrollY;
+      const nextY = Math.min(maxScroll, Math.max(0, baseScroll + delta));
+      lenis.scrollTo(nextY, {
+        immediate: Boolean(prefersReducedMotion),
+        duration: prefersReducedMotion ? 0 : 0.45,
+      });
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+
     return () => {
+      window.removeEventListener("keydown", handleKeyDown);
       gsap.ticker.remove(tickerCallback);
       lenis.destroy();
       lenisRef.current = null;

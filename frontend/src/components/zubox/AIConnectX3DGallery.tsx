@@ -78,6 +78,8 @@ export default function AIConnectX3DGallery() {
   const [virtualIdx, setVirtualIdx] = useState(0);
   const [selectedEvent, setSelectedEvent] = useState<GalleryEvent | null>(null);
   const [activePhotoIdx, setActivePhotoIdx] = useState(0);
+  const [isSectionInView, setIsSectionInView] = useState(false);
+  const [isStageHovered, setIsStageHovered] = useState(false);
 
   const openEventModal = useCallback((evt: GalleryEvent) => {
     setActivePhotoIdx(0);
@@ -281,7 +283,7 @@ export default function AIConnectX3DGallery() {
   ];
 
   const total = events.length;
-  const activeIdx = virtualIdx % total;
+  const activeIdx = virtualIdx === 0 ? -1 : (virtualIdx - 1) % total;
 
   const isDesktop = windowWidth >= 1280;
   const isLaptop = windowWidth >= 1024;
@@ -377,6 +379,38 @@ export default function AIConnectX3DGallery() {
     setDragOffset(0);
   };
 
+  // Track when gallery section is in viewport so auto-turn begins at the starting card
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setIsSectionInView(entry.isIntersecting);
+      },
+      { threshold: 0.25 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  // Auto-turn from "Event and gallery" to the right across event cards
+  useEffect(() => {
+    if (
+      prefersReducedMotion ||
+      !isSectionInView ||
+      isStageHovered ||
+      isDragging ||
+      Boolean(selectedEvent)
+    ) {
+      return;
+    }
+    const delay = virtualIdx === 0 ? 2200 : 3800;
+    const timer = window.setTimeout(() => {
+      setVirtualIdx((prev) => prev + 1);
+    }, delay);
+    return () => window.clearTimeout(timer);
+  }, [prefersReducedMotion, isSectionInView, isStageHovered, isDragging, selectedEvent, virtualIdx]);
+
   // ─── Keyboard Arrow Navigation ───
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -398,8 +432,11 @@ export default function AIConnectX3DGallery() {
     >
       <span id="chronicles" className="sr-only" />
 
-      {/* ─── Fullscreen Sticky Stage (Creates the clean pause while scrolling) ─── */}
-      <div className="sticky top-0 h-screen h-[100dvh] w-full flex flex-col justify-between py-4 sm:py-8 lg:py-10 px-4 sm:px-12 lg:px-16 overflow-hidden z-20">
+      {/* ─── Fullscreen Sticky Stage (Frosted glass surface over background) ─── */}
+      <div className="sticky top-0 h-screen h-[100dvh] w-full flex flex-col justify-between py-4 sm:py-8 lg:py-10 px-4 sm:px-12 lg:px-16 overflow-hidden z-20 bg-white/30 backdrop-blur-2xl border-y border-white/45 shadow-[inset_0_1px_0_rgba(255,255,255,0.65)]">
+        {/* Subtle Glass Ambient Orbs (Royal Blue & Cyan refraction behind glass) */}
+        <div className="pointer-events-none absolute -top-28 -left-24 w-96 h-96 rounded-full bg-[#1D4ED8]/10 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-28 -right-24 w-96 h-96 rounded-full bg-[#00B4D8]/15 blur-3xl" />
 
         {/* ─── Top Section Header ─── */}
         <div className="w-full max-w-[1600px] mx-auto flex flex-col sm:flex-row items-start justify-between gap-2.5 sm:gap-6 z-20 shrink-0 no-text-shadow [text-shadow:none] [&_*]:[text-shadow:none]" style={{ textShadow: "none" }}>
@@ -414,7 +451,7 @@ export default function AIConnectX3DGallery() {
               className="text-3xl sm:text-5xl lg:text-6xl font-['Outfit',sans-serif] font-extrabold tracking-[-0.03em] text-[#1D4ED8] drop-shadow-none leading-none select-none"
               style={{ textShadow: "none" }}
             >
-              Event and Gallery
+              Club Chronicles
             </h2>
           </div>
 
@@ -452,6 +489,8 @@ export default function AIConnectX3DGallery() {
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerCancel}
+          onPointerEnter={() => setIsStageHovered(true)}
+          onPointerLeave={() => setIsStageHovered(false)}
           style={{ touchAction: "pan-y" }}
           className="relative w-full flex-1 flex items-center justify-center [perspective:1400px] overflow-visible my-auto select-none cursor-grab active:cursor-grabbing"
         >
@@ -460,7 +499,8 @@ export default function AIConnectX3DGallery() {
             // Slots before 0 never render, keeping the left side blank until the user swipes.
             if (slotIdx < 0) return null;
 
-            const evt = events[slotIdx % total];
+            const isStartingCard = slotIdx === 0;
+            const evt = events[(Math.max(0, slotIdx - 1)) % total];
             const absDiff = Math.abs(offset);
 
             const isCenter = offset === 0;
@@ -503,7 +543,24 @@ export default function AIConnectX3DGallery() {
                     : "shadow-[0_15px_40px_rgba(0,0,0,0.7)]"
                 }`}
               >
-                {isCenter ? (
+                {isStartingCard ? (
+                  <div
+                    style={{
+                      borderRadius: `${outerRadius}px`,
+                      clipPath: `inset(0 round ${outerRadius}px)`,
+                      WebkitClipPath: `inset(0 round ${outerRadius}px)`,
+                      transform: "translateZ(0)",
+                    }}
+                    className={`relative w-full h-full bg-white/35 backdrop-blur-2xl border border-white/65 shadow-[0_24px_60px_rgba(29,78,216,0.16),inset_0_1.5px_2px_rgba(255,255,255,0.85),inset_0_-1px_2px_rgba(29,78,216,0.12)] flex items-center justify-center px-6 ${
+                      prefersReducedMotion ? "" : "transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                    }`}
+                  >
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/55 via-white/15 to-cyan-100/20" />
+                    <span className="relative z-10 text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-['Space_Grotesk',sans-serif] font-bold tracking-[-0.04em] leading-[1.02] text-[#1D4ED8] text-center select-none">
+                      Event and gallery
+                    </span>
+                  </div>
+                ) : isCenter ? (
                   <div
                     style={{
                       animation: prefersReducedMotion ? "none" : "beam-ambient-spin 7s linear infinite",
@@ -580,7 +637,7 @@ export default function AIConnectX3DGallery() {
                         <div className="absolute bottom-0 left-0 right-0 pt-10 sm:pt-14 pb-3.5 sm:pb-5 px-4 sm:px-6 flex flex-col justify-end z-10 bg-gradient-to-t from-black/95 via-black/70 to-transparent">
                           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 sm:gap-6">
                             <div className="flex-1 min-w-0">
-                              <h3 className="text-base sm:text-2xl md:text-3xl font-black text-white tracking-tight uppercase leading-tight drop-shadow-md">
+                              <h3 className="text-base sm:text-2xl md:text-3xl font-['Space_Grotesk',sans-serif] font-bold text-white tracking-tight uppercase leading-tight drop-shadow-md">
                                 {evt.title}
                               </h3>
                               <p className="text-[10px] sm:text-xs font-mono font-bold tracking-wider mt-0.5 uppercase bg-gradient-to-r from-red-400 via-emerald-400 to-blue-400 bg-clip-text text-transparent">
@@ -645,7 +702,7 @@ export default function AIConnectX3DGallery() {
                     {/* Bottom Editorial Content Overlay */}
                     <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-5 flex flex-col justify-end z-10 bg-gradient-to-t from-black/90 via-black/50 to-transparent">
                       <div className="mb-0.5">
-                        <h3 className="text-base sm:text-xl md:text-2xl font-black text-white tracking-tight uppercase leading-tight drop-shadow-md">
+                        <h3 className="text-base sm:text-xl md:text-2xl font-['Space_Grotesk',sans-serif] font-bold text-white tracking-tight uppercase leading-tight drop-shadow-md">
                           {evt.title}
                         </h3>
                         <p className="text-[10px] sm:text-xs font-mono font-bold text-white/60 tracking-wider mt-0.5 uppercase">
@@ -671,12 +728,13 @@ export default function AIConnectX3DGallery() {
               key={evt.id}
               onClick={() => {
                 setVirtualIdx((prev) => {
-                  const curActive = prev % total;
+                  if (prev === 0) return idx + 1;
+                  const curActive = (prev - 1) % total;
                   let delta = (idx - curActive + total) % total;
-                  if (delta > total / 2 && prev + (delta - total) >= 0) {
+                  if (delta > total / 2 && prev + (delta - total) >= 1) {
                     delta -= total;
                   }
-                  return Math.max(0, prev + delta);
+                  return Math.max(1, prev + delta);
                 });
               }}
               aria-label={`Go to event ${idx + 1}`}
@@ -697,7 +755,7 @@ export default function AIConnectX3DGallery() {
           <div
             data-media-modal="true"
             data-lenis-prevent
-            className="media-modal-active fixed inset-0 z-[99999] flex items-center justify-center p-3 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] sm:p-6 bg-black/85 backdrop-blur-md animate-in fade-in duration-200 select-auto"
+            className="media-modal-active fixed inset-0 z-[99999] flex items-center justify-center p-3 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] sm:p-6 bg-black/50 backdrop-blur-xl animate-in fade-in duration-200 select-auto"
             onClick={(e) => {
               if (e.target === e.currentTarget) setSelectedEvent(null);
             }}
@@ -708,32 +766,36 @@ export default function AIConnectX3DGallery() {
               role="dialog"
               aria-modal="true"
               data-lenis-prevent
-              className="relative w-full max-w-3xl max-h-[88dvh] sm:max-h-[90vh] overflow-y-auto overscroll-contain touch-pan-y rounded-3xl bg-zinc-950/95 border border-white/20 p-4 sm:p-8 shadow-[0_30px_90px_rgba(0,0,0,0.95)] text-white focus:outline-none"
+              className="relative w-full max-w-3xl max-h-[88dvh] sm:max-h-[90vh] overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden overscroll-contain touch-pan-y rounded-2xl sm:rounded-3xl bg-[#050507]/55 backdrop-blur-3xl border border-white/25 p-5 sm:p-8 shadow-[0_32px_90px_rgba(0,0,0,0.65),inset_0_1.5px_1px_rgba(255,255,255,0.28)] text-white focus:outline-none"
             >
+              {/* Crisp Glassy Royal Blue -> Cyan top architectural accent */}
+              <div className="absolute inset-x-0 top-0 h-[3px] rounded-t-2xl sm:rounded-t-3xl bg-gradient-to-r from-[#1D4ED8]/55 via-[#00B4D8]/55 to-white/50" />
+
               {/* Header */}
-              <div className="flex items-start justify-between pb-4 border-b border-white/10 mb-5">
+              <div className="flex items-start justify-between gap-4 pb-5 border-b border-white/15 mb-5">
                 <div>
-                  <span className="text-xs font-mono uppercase text-emerald-400 font-semibold tracking-widest block mb-1">
+                  <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#1D4ED8]/20 backdrop-blur-md border border-white/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] text-[11px] font-mono uppercase text-[#22D3EE] font-semibold tracking-widest mb-2.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#00B4D8]" />
                     #{selectedEvent.tag}
                   </span>
-                  <h3 className="text-xl sm:text-3xl font-extrabold text-white tracking-tight uppercase">
+                  <h3 className="text-2xl sm:text-3xl font-['Space_Grotesk',sans-serif] font-bold text-white tracking-tight uppercase leading-tight">
                     {selectedEvent.title}
                   </h3>
-                  <p className="text-xs text-white/60 font-mono mt-0.5">
+                  <p className="text-xs text-white/60 font-mono mt-1 tracking-wider uppercase">
                     {selectedEvent.subtitle}
                   </p>
                 </div>
 
                 <button
                   onClick={() => setSelectedEvent(null)}
-                  className="p-2 rounded-full text-white/60 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                  className="shrink-0 w-9 h-9 rounded-full bg-white/[0.08] backdrop-blur-md border border-white/20 flex items-center justify-center text-white/80 hover:text-white hover:bg-[#1D4ED8]/45 hover:border-white/35 transition-colors cursor-pointer"
                   aria-label="Close dialog"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <div className="space-y-4">
+              <div className="space-y-5">
                 {/* Event Image Banner - Multi-Photo Carousel */}
                 {(() => {
                   const eventPhotos = getEventPhotos(selectedEvent);
@@ -741,8 +803,8 @@ export default function AIConnectX3DGallery() {
                   const activeSrc = eventPhotos[safeIdx];
                   const hasMultiple = eventPhotos.length > 1;
                   return (
-                    <div className="mb-4 space-y-2.5">
-                      <div className="relative w-full aspect-[16/9] sm:aspect-[16/10] max-h-80 sm:max-h-96 rounded-2xl overflow-hidden border border-white/10 bg-black/80 flex items-center justify-center shadow-inner">
+                    <div className="space-y-3">
+                      <div className="relative w-full aspect-[16/9] sm:aspect-[16/10] max-h-80 sm:max-h-96 rounded-2xl overflow-hidden border border-white/20 bg-black/40 backdrop-blur-md flex items-center justify-center">
                         <img
                           src={activeSrc}
                           alt={`${selectedEvent.title}${hasMultiple ? ` (${safeIdx + 1} of ${eventPhotos.length})` : ""}`}
@@ -756,7 +818,7 @@ export default function AIConnectX3DGallery() {
 
                         {hasMultiple && (
                           <>
-                            <span className="absolute top-3 right-3 z-20 px-2.5 py-1 rounded-full bg-black/80 backdrop-blur-md border border-white/20 text-[11px] font-mono text-white shadow-lg">
+                            <span className="absolute top-3 right-3 z-20 px-3 py-1 rounded-full bg-[#050507]/90 backdrop-blur-md border border-[#00B4D8]/40 text-[11px] font-mono font-semibold text-white">
                               {safeIdx + 1} / {eventPhotos.length}
                             </span>
                             <button
@@ -765,7 +827,7 @@ export default function AIConnectX3DGallery() {
                                 setActivePhotoIdx((prev) => (prev - 1 + eventPhotos.length) % eventPhotos.length)
                               }
                               aria-label="Previous photo"
-                              className="absolute left-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/80 hover:bg-white hover:text-black border border-white/25 flex items-center justify-center text-white transition-colors cursor-pointer shadow-lg"
+                              className="absolute left-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-[#050507]/85 hover:bg-[#00B4D8] hover:text-[#050507] border border-white/25 flex items-center justify-center text-white transition-colors cursor-pointer"
                             >
                               <ChevronLeft className="w-5 h-5" />
                             </button>
@@ -775,7 +837,7 @@ export default function AIConnectX3DGallery() {
                                 setActivePhotoIdx((prev) => (prev + 1) % eventPhotos.length)
                               }
                               aria-label="Next photo"
-                              className="absolute right-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/80 hover:bg-white hover:text-black border border-white/25 flex items-center justify-center text-white transition-colors cursor-pointer shadow-lg"
+                              className="absolute right-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-[#050507]/85 hover:bg-[#00B4D8] hover:text-[#050507] border border-white/25 flex items-center justify-center text-white transition-colors cursor-pointer"
                             >
                               <ChevronRight className="w-5 h-5" />
                             </button>
@@ -784,17 +846,17 @@ export default function AIConnectX3DGallery() {
                       </div>
 
                       {hasMultiple && (
-                        <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                        <div className="flex items-center gap-2.5 overflow-x-auto pb-1">
                           {eventPhotos.map((photoSrc, idx) => (
                             <button
                               key={`${photoSrc}-${idx}`}
                               type="button"
                               onClick={() => setActivePhotoIdx(idx)}
                               aria-label={`View photo ${idx + 1}`}
-                              className={`relative shrink-0 w-20 h-14 rounded-lg overflow-hidden border transition-all cursor-pointer ${
+                              className={`relative shrink-0 w-20 h-14 rounded-xl overflow-hidden border transition-all cursor-pointer ${
                                 idx === safeIdx
-                                  ? "border-cyan-400 ring-2 ring-cyan-400/40 opacity-100"
-                                  : "border-white/15 opacity-55 hover:opacity-85"
+                                  ? "border-[#00B4D8] ring-2 ring-[#00B4D8]/40 opacity-100"
+                                  : "border-white/15 opacity-55 hover:opacity-90 hover:border-white/40"
                               }`}
                             >
                               <img
@@ -810,30 +872,30 @@ export default function AIConnectX3DGallery() {
                   );
                 })()}
 
-                <div className="flex flex-wrap items-center gap-4 text-xs text-white/70 font-mono pb-2">
-                  <span className="flex items-center gap-1.5">
-                    <Calendar className="w-3.5 h-3.5 text-red-400" />
+                {/* Meta Chips */}
+                <div className="flex flex-wrap items-center gap-2.5 text-xs text-white/85 font-mono">
+                  <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/[0.04] border border-white/10">
+                    <Calendar className="w-3.5 h-3.5 text-[#00B4D8]" />
                     {selectedEvent.date}
                   </span>
-                  <span>•</span>
-                  <span className="flex items-center gap-1.5">
-                    <MapPin className="w-3.5 h-3.5 text-blue-400" />
+                  <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/[0.04] border border-white/10">
+                    <MapPin className="w-3.5 h-3.5 text-[#3B82F6]" />
                     {selectedEvent.location}
                   </span>
                 </div>
 
-                <p className="text-sm text-white/85 leading-relaxed font-light whitespace-pre-line">
+                <p className="text-sm sm:text-[15px] text-white/85 leading-relaxed font-normal whitespace-pre-line">
                   {renderFormattedText(selectedEvent.description)}
                 </p>
 
                 {/* Key Event Highlights */}
-                <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-2 mt-4">
-                  <span className="text-[11px] font-mono uppercase bg-gradient-to-r from-red-400 via-emerald-400 to-blue-400 bg-clip-text text-transparent tracking-wider block font-semibold">
+                <div className="p-4 sm:p-5 rounded-2xl bg-white/[0.06] backdrop-blur-xl border border-white/15 border-l-2 border-l-[#00B4D8] space-y-2.5">
+                  <span className="text-[11px] font-mono uppercase text-[#22D3EE] tracking-widest block font-bold">
                     KEY EVENT HIGHLIGHTS
                   </span>
                   {selectedEvent.highlights.map((h, i) => (
-                    <div key={i} className="flex items-center gap-2 text-xs text-white/80">
-                      <Sparkles className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                    <div key={i} className="flex items-start gap-2.5 text-xs sm:text-sm text-white/90">
+                      <Sparkles className="w-3.5 h-3.5 text-[#00B4D8] mt-0.5 shrink-0" />
                       <span>{h}</span>
                     </div>
                   ))}
@@ -841,14 +903,14 @@ export default function AIConnectX3DGallery() {
 
                 {/* Industry Experts & Jury */}
                 {selectedEvent.panelists && (
-                  <div className="p-4 rounded-2xl bg-cyan-950/20 border border-cyan-500/20 space-y-2.5 mt-4">
-                    <span className="text-[11px] font-mono uppercase bg-gradient-to-r from-cyan-400 to-sky-300 bg-clip-text text-transparent tracking-wider block font-semibold">
+                  <div className="p-4 sm:p-5 rounded-2xl bg-[#1D4ED8]/12 backdrop-blur-2xl border border-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] space-y-2.5">
+                    <span className="text-[11px] font-mono uppercase text-[#22D3EE] tracking-widest block font-bold">
                       INDUSTRY EXPERTS &amp; EVALUATION JURY
                     </span>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
                       {selectedEvent.panelists.map((p, i) => (
-                        <div key={i} className="flex items-start gap-2 text-xs text-slate-200">
-                          <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 mt-1.5 shrink-0" />
+                        <div key={i} className="flex items-start gap-2 text-xs text-white/90">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#00B4D8] mt-1.5 shrink-0" />
                           <span>{p}</span>
                         </div>
                       ))}
@@ -858,14 +920,14 @@ export default function AIConnectX3DGallery() {
 
                 {/* Sincere Gratitude & Mentorship */}
                 {selectedEvent.mentors && (
-                  <div className="p-4 rounded-2xl bg-amber-950/20 border border-amber-500/20 space-y-2.5 mt-4">
-                    <span className="text-[11px] font-mono uppercase bg-gradient-to-r from-amber-400 to-yellow-300 bg-clip-text text-transparent tracking-wider block font-semibold">
+                  <div className="p-4 sm:p-5 rounded-2xl bg-white/[0.06] backdrop-blur-xl border border-white/20 space-y-2.5">
+                    <span className="text-[11px] font-mono uppercase text-white tracking-widest block font-bold">
                       SINCERE GRATITUDE &amp; GUIDANCE
                     </span>
                     <div className="space-y-1.5 pt-1">
                       {selectedEvent.mentors.map((m, i) => (
-                        <div key={i} className="flex items-start gap-2 text-xs text-slate-200">
-                          <span className="w-1.5 h-1.5 rounded-full bg-amber-400 mt-1.5 shrink-0" />
+                        <div key={i} className="flex items-start gap-2 text-xs text-white/90">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#1D4ED8]/80 mt-1.5 shrink-0" />
                           <span>{m}</span>
                         </div>
                       ))}
@@ -875,16 +937,16 @@ export default function AIConnectX3DGallery() {
 
                 {/* Closing Note */}
                 {selectedEvent.closingNote && (
-                  <div className="p-4 rounded-2xl bg-blue-950/30 border border-blue-500/30 text-xs text-blue-200 font-mono leading-relaxed whitespace-pre-line mt-4">
+                  <div className="p-4 sm:p-5 rounded-2xl bg-[#1D4ED8]/15 backdrop-blur-2xl border border-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] text-xs text-white/95 font-mono leading-relaxed whitespace-pre-line">
                     {renderFormattedText(selectedEvent.closingNote)}
                   </div>
                 )}
               </div>
 
-              <div className="mt-8 flex justify-end">
+              <div className="mt-7 pt-5 border-t border-white/15 flex justify-end">
                 <button
                   onClick={() => setSelectedEvent(null)}
-                  className="px-6 py-2.5 rounded-full bg-gradient-to-r from-red-500 via-emerald-500 to-blue-500 text-white font-bold text-xs tracking-wide hover:brightness-110 active:scale-95 transition-all cursor-pointer shadow-[0_0_20px_rgba(255,0,85,0.4)]"
+                  className="px-6 py-2.5 rounded-full bg-[#1D4ED8]/45 hover:bg-[#00B4D8]/55 backdrop-blur-xl border border-white/30 shadow-[0_8px_24px_rgba(29,78,216,0.28),inset_0_1px_1px_rgba(255,255,255,0.38)] text-white font-bold text-xs tracking-wider uppercase active:scale-95 transition-all cursor-pointer"
                 >
                   Close Story
                 </button>

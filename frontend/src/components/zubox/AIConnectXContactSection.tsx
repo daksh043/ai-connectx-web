@@ -164,13 +164,6 @@ export default function AIConnectXContactSection() {
 
               {/* ─── LEFT COLUMN: Brand Logo, "Welcome!", Mission & "Learn More" (tablet & desktop only) ─── */}
               <div className="hidden sm:flex lg:col-span-7 flex-col items-start pr-0 lg:pr-6">
-                {/* Minimalist Brandmark Icon */}
-                <div className="mb-3 sm:mb-6 flex items-center gap-3">
-                  <span className="px-3 py-1 rounded-full bg-cyan-950/50 border border-cyan-400/30 text-[10px] sm:text-xs font-mono font-bold tracking-[0.25em] text-cyan-300 uppercase shadow-[0_0_15px_rgba(34,211,238,0.2)]">
-                    05 / TRANSMISSION HUB
-                  </span>
-                </div>
-
                 {/* Bold Title: "Welcome!" */}
                 <h2 className="text-4xl sm:text-7xl lg:text-8xl font-black text-white tracking-tight leading-none">
                   Welcome!
